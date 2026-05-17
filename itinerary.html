@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    if (sessionStorage.getItem('mighty5_auth') !== '08b9e9315dc423c9e16a95c36b9919a0411276330ec361507a1b63534b691778') {
+      window.location.replace('index.html');
+    }
+  </script>
+  <title>The Mighty 5 — Utah Road Trip</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:       #080806;
+      --surface:  #101010;
+      --surface2: #181714;
+      --border:   #272420;
+      --orange:   #e8722a;
+      --gold:     #c4913a;
+      --red:      #8b3a22;
+      --text:     #f0ebe3;
+      --muted:    #6e6558;
+      --serif:    'Playfair Display', Georgia, serif;
+      --sans:     'Inter', system-ui, sans-serif;
+      --mono:     'Space Mono', monospace;
+    }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: var(--sans); overflow-x: hidden; }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      padding: 18px 48px; display: flex; align-items: center; justify-content: space-between;
+      transition: background 0.4s, border-color 0.4s;
+      border-bottom: 1px solid transparent;
+    }
+    nav.scrolled {
+      background: rgba(8,8,6,0.88);
+      backdrop-filter: blur(24px);
+      border-color: var(--border);
+    }
+    .nav-logo { font-family: var(--serif); font-size: 1rem; color: var(--orange); letter-spacing: 0.06em; }
+    .nav-links { display: flex; gap: 28px; list-style: none; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none; font-size: 0.72rem; font-weight: 500;
+      letter-spacing: 0.14em; text-transform: uppercase; transition: color 0.2s;
+    }
+    .nav-links a:hover, .nav-links a.active { color: var(--orange); }
+
+    /* ─── HERO ─── */
+    .hero {
+      position: relative; height: 100vh; min-height: 720px;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; text-align: center;
+    }
+    .hero-bg {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(to bottom, rgba(8,8,6,0.25) 0%, rgba(8,8,6,0.05) 35%, rgba(8,8,6,0.6) 75%, #080806 100%),
+        url('https://images.unsplash.com/photo-1689635690127-d51a7e7971b7?w=1920&q=85&fit=crop');
+      background-size: cover; background-position: center 55%;
+      background-color: #1a0e05;
+      animation: heroBreath 22s ease-in-out infinite alternate;
+    }
+    @keyframes heroBreath {
+      from { transform: scale(1.04) translateY(0); }
+      to   { transform: scale(1.10) translateY(-16px); }
+    }
+    .hero-content { position: relative; z-index: 2; max-width: 960px; padding: 0 24px; }
+    .hero-eyebrow {
+      display: inline-block;
+      background: rgba(8,8,6,0.6);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(232,114,42,0.55);
+      padding: 8px 22px; border-radius: 100px;
+      font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.28em;
+      color: #f0ebe3; text-transform: uppercase; margin-bottom: 32px;
+      opacity: 0; animation: fadeUp 1s 0.4s forwards;
+    }
+    .hero-title {
+      font-family: var(--serif); font-size: clamp(3.5rem, 9vw, 8rem);
+      font-weight: 900; line-height: 0.92; margin-bottom: 28px;
+      opacity: 0; animation: fadeUp 1s 0.65s forwards;
+    }
+    .hero-title em { color: var(--orange); font-style: italic; }
+    .hero-sub {
+      font-size: clamp(0.85rem, 1.5vw, 1.05rem); color: rgba(240,235,227,0.6);
+      letter-spacing: 0.06em; line-height: 1.6; margin-bottom: 56px;
+      opacity: 0; animation: fadeUp 1s 0.9s forwards;
+    }
+    .hero-stats {
+      display: flex; justify-content: center; gap: 56px;
+      opacity: 0; animation: fadeUp 1s 1.1s forwards;
+    }
+    .hero-stat-num {
+      display: block; font-family: var(--serif); font-size: 3rem; font-weight: 700; color: var(--orange);
+    }
+    .hero-stat-label {
+      font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted);
+    }
+    .hero-scroll {
+      position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      opacity: 0; animation: fadeIn 1s 1.6s forwards;
+    }
+    .hero-scroll span { font-size: 0.62rem; letter-spacing: 0.28em; text-transform: uppercase; color: var(--muted); }
+    .scroll-bar { width: 1px; height: 44px; background: linear-gradient(to bottom, var(--orange), transparent); animation: pulse 2.2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:.3} 50%{opacity:1} }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+    /* ─── ROUTE RIBBON ─── */
+    .route-ribbon {
+      background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      padding: 20px 40px; display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap;
+    }
+    .rr-stop { font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text); font-weight: 500; }
+    .rr-stop.dim { color: var(--muted); }
+    .rr-arrow { color: var(--orange); font-size: 0.9rem; opacity: 0.7; }
+
+    /* ─── MAP ─── */
+    #map-section { background: var(--surface); border-bottom: 1px solid var(--border); padding-bottom: 0; }
+    .section-header { text-align: center; padding: 72px 24px 48px; }
+    .eyebrow { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.32em; color: var(--orange); text-transform: uppercase; margin-bottom: 14px; }
+    .section-title { font-family: var(--serif); font-size: clamp(1.8rem, 4vw, 3.2rem); font-weight: 700; }
+    #map { height: 580px; width: 100%; }
+    .leaflet-container { background: #090908 !important; }
+
+    /* ─── DAY SECTIONS ─── */
+    .day-hero {
+      position: relative; height: 420px;
+      display: flex; align-items: flex-end; padding: 52px 88px; overflow: hidden;
+    }
+    .day-bg {
+      position: absolute; inset: 0; background-size: cover; background-position: center;
+      transition: transform 0.08s linear;
+    }
+    .day-overlay {
+      position: absolute; inset: 0;
+      background:
+        linear-gradient(to right, rgba(8,8,6,.95) 0%, rgba(8,8,6,.55) 55%, rgba(8,8,6,.05) 100%),
+        linear-gradient(to top,   rgba(8,8,6,1)   0%, transparent 55%);
+    }
+    .day-hero-content { position: relative; z-index: 2; }
+    .day-num {
+      font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.3em; text-transform: uppercase;
+      color: var(--orange); margin-bottom: 10px;
+    }
+    .day-title { font-family: var(--serif); font-size: clamp(2rem, 4.5vw, 3.8rem); font-weight: 700; line-height: 1.05; margin-bottom: 14px; }
+    .day-drive { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.84rem; }
+    .drive-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--orange); flex-shrink: 0; }
+
+    /* ─── TIMELINE ─── */
+    .timeline {
+      padding: 8px 88px 72px;
+      background: var(--bg); position: relative;
+    }
+    .timeline::before {
+      content: ''; position: absolute; left: 111px; top: 0; bottom: 72px;
+      width: 1px; background: linear-gradient(to bottom, var(--border) 80%, transparent);
+    }
+    .tl-item {
+      display: grid; grid-template-columns: 80px 1fr; gap: 0 28px;
+      padding: 32px 0; border-bottom: 1px solid var(--border);
+      opacity: 0; transform: translateY(18px); transition: opacity 0.5s, transform 0.5s;
+    }
+    .tl-item:last-of-type { border-bottom: none; }
+    .tl-item.vis { opacity: 1; transform: none; }
+    .tl-time {
+      font-family: var(--mono); font-size: 0.68rem; color: var(--orange);
+      text-align: right; padding-top: 5px; line-height: 1.4;
+    }
+    .tl-body { padding-left: 28px; position: relative; }
+    .tl-body::before {
+      content: ''; position: absolute; left: -1px; top: 9px;
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--orange); box-shadow: 0 0 14px var(--orange);
+    }
+    .tl-title { font-size: 1.08rem; font-weight: 600; margin-bottom: 8px; }
+    .tl-desc { font-size: 0.88rem; color: var(--muted); line-height: 1.75; margin-bottom: 14px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 7px; }
+    .badge {
+      display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 4px;
+      font-size: 0.67rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .b-easy       { background: rgba(34,197,94,.14);   color: #4ade80; border: 1px solid rgba(34,197,94,.22); }
+    .b-mod        { background: rgba(251,191,36,.13);  color: #fbbf24; border: 1px solid rgba(251,191,36,.22); }
+    .b-hard       { background: rgba(239,68,68,.13);   color: #f87171; border: 1px solid rgba(239,68,68,.22); }
+    .b-iconic     { background: rgba(232,114,42,.13);  color: var(--orange); border: 1px solid rgba(232,114,42,.25); }
+    .b-alert      { background: rgba(232,114,42,.22);  color: var(--orange); border: 1px solid var(--orange); }
+    .b-scenic     { background: rgba(147,197,253,.12); color: #93c5fd; border: 1px solid rgba(147,197,253,.2); }
+    .b-dim        { background: rgba(255,255,255,.04); color: var(--muted); border: 1px solid var(--border); }
+    .tl-night {
+      font-family: var(--mono); font-size: 0.72rem; color: var(--muted);
+      letter-spacing: 0.12em; padding: 24px 0 0 28px;
+    }
+
+    /* ─── DIVIDER ─── */
+    .divider { height: 2px; background: linear-gradient(to right, transparent, var(--orange), transparent); }
+
+    /* ─── HIKES ─── */
+    #hikes { background: var(--surface); border-top: 1px solid var(--border); padding: 0 88px 100px; }
+    #hikes .section-header { padding-top: 80px; padding-left: 0; padding-right: 0; text-align: left; margin-bottom: 0; }
+    .hikes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px; margin-top: 56px; }
+    .hike-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 28px;
+      opacity: 0; transform: translateY(16px); transition: opacity 0.5s, transform 0.5s, border-color 0.2s;
+    }
+    .hike-card.vis { opacity: 1; transform: none; }
+    .hike-card:hover { border-color: rgba(232,114,42,.5); transform: translateY(-3px); }
+    .hike-park { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--orange); margin-bottom: 8px; }
+    .hike-name { font-family: var(--serif); font-size: 1.25rem; font-weight: 700; margin-bottom: 16px; }
+    .hike-meta { display: flex; gap: 20px; margin-bottom: 16px; }
+    .hm-val { font-weight: 600; font-size: 0.92rem; }
+    .hm-lbl { font-size: 0.62rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+    .hike-note { font-size: 0.84rem; color: var(--muted); line-height: 1.65; border-top: 1px solid var(--border); padding-top: 14px; margin-top: 14px; }
+
+    /* ─── FOOTER ─── */
+    footer {
+      background: var(--bg); border-top: 1px solid var(--border);
+      padding: 80px 88px; text-align: center;
+    }
+    .footer-heart { font-family: var(--serif); font-size: clamp(1.8rem, 3vw, 2.6rem); font-style: italic; color: var(--orange); margin-bottom: 20px; }
+    .footer-body { color: var(--muted); font-size: 0.95rem; line-height: 1.8; max-width: 520px; margin: 0 auto; }
+    .footer-meta { font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.22em; color: var(--border); text-transform: uppercase; margin-top: 48px; }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 768px) {
+      nav { padding: 16px 20px; }
+      .nav-links { display: none; }
+      .day-hero { padding: 32px 24px; height: 340px; }
+      .timeline { padding: 8px 24px 56px; }
+      .timeline::before { left: 47px; }
+      .tl-item { grid-template-columns: 56px 1fr; }
+      .tl-body { padding-left: 18px; }
+      #hikes { padding: 0 24px 72px; }
+      footer { padding: 56px 24px; }
+      .hero-stats { gap: 28px; }
+      .route-ribbon { gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="main-nav">
+  <div class="nav-logo">The Mighty 5</div>
+  <ul class="nav-links">
+    <li><a href="#map-section">Map</a></li>
+    <li><a href="#day-1">Zion</a></li>
+    <li><a href="#day-3">Bryce</a></li>
+    <li><a href="#day-4">Capitol Reef</a></li>
+    <li><a href="#day-5">Canyonlands</a></li>
+    <li><a href="#day-6">Arches</a></li>
+    <li><a href="#hikes">Hikes</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-content">
+    <p class="hero-eyebrow">Kushang &amp; Kavya &nbsp;·&nbsp; May 23 – 29, 2026</p>
+    <h1 class="hero-title">The <em>Mighty 5</em></h1>
+    <p class="hero-sub">Las Vegas &nbsp;→&nbsp; Zion &nbsp;→&nbsp; Bryce Canyon &nbsp;→&nbsp; Capitol Reef<br>→&nbsp; Canyonlands &nbsp;→&nbsp; Arches &nbsp;→&nbsp; Salt Lake City</p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <span class="hero-stat-num">7</span>
+        <span class="hero-stat-label">Days</span>
+      </div>
+      <div class="hero-stat">
+        <span class="hero-stat-num">5</span>
+        <span class="hero-stat-label">Parks</span>
+      </div>
+      <div class="hero-stat">
+        <span class="hero-stat-num">11h</span>
+        <span class="hero-stat-label">Driving</span>
+      </div>
+      <div class="hero-stat">
+        <span class="hero-stat-num">∞</span>
+        <span class="hero-stat-label">Memories</span>
+      </div>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <span>Scroll</span>
+    <div class="scroll-bar"></div>
+  </div>
+</section>
+
+<!-- ROUTE RIBBON -->
+<div class="route-ribbon">
+  <span class="rr-stop dim">Las Vegas</span>
+  <span class="rr-arrow">→</span>
+  <span class="rr-stop">Zion NP</span>
+  <span class="rr-arrow">→</span>
+  <span class="rr-stop">Bryce Canyon</span>
+  <span class="rr-arrow">→</span>
+  <span class="rr-stop">Capitol Reef</span>
+  <span class="rr-arrow">→</span>
+  <span class="rr-stop">Canyonlands</span>
+  <span class="rr-arrow">→</span>
+  <span class="rr-stop">Arches</span>
+  <span class="rr-arrow">→</span>
+  <span class="rr-stop dim">Salt Lake City</span>
+</div>
+
+<!-- MAP -->
+<section id="map-section">
+  <div class="section-header">
+    <p class="eyebrow">The Route</p>
+    <h2 class="section-title">~11 Hours Across Utah's Best</h2>
+  </div>
+  <div id="map"></div>
+</section>
+
+<!-- ═══════════════ DAY 1 ═══════════════ -->
+<section id="day-1" class="day-section">
+  <div class="day-hero">
+    <div class="day-bg" style="
+      background-image: url('https://images.unsplash.com/photo-1689635690273-849284a10734?w=1600&q=85&fit=crop');
+      background-color: #1a0c04;
+    "></div>
+    <div class="day-overlay"></div>
+    <div class="day-hero-content">
+      <p class="day-num">Day 1 — Saturday, May 23</p>
+      <h2 class="day-title">Arriving at Zion</h2>
+      <div class="day-drive">
+        <span class="drive-dot"></span>
+        Las Vegas → Springdale, UT &nbsp;·&nbsp; ~2.5 hrs · 160 mi via I-15 N + UT-9
+      </div>
+    </div>
+  </div>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-time">Midnight</div>
+      <div class="tl-body">
+        <div class="tl-title">🎫 Angels Landing Day-Before Lottery</div>
+        <div class="tl-desc">At midnight, the lottery opens at recreation.gov. Enter for a May 25 permit ($6 app fee). Takes 5 minutes on your phone. Do this before you sleep!</div>
+        <div class="badges"><span class="badge b-alert">Don't Miss This</span></div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">11:00 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">✈️ Kushang Lands — Pick Up Rental Car</div>
+        <div class="tl-desc">~2 hours to stock up on snacks, water, and sunscreen before Kavya lands. Options inside the parks are very limited.</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">12:45 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">✈️ Pick Up Kavya — Depart Las Vegas</div>
+        <div class="tl-desc">~2.5 hrs to Springdale via I-15 N and UT-9. The Virgin River Gorge is stunning — canyon walls close in dramatically on both sides as you cross into Utah. Aim to arrive by 4:30 PM.</div>
+        <div class="badges"><span class="badge b-scenic">Scenic Drive</span></div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">4:30 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">🏨 Check In + First Glimpse of Zion Canyon</div>
+        <div class="tl-desc">Drop bags, grab the free park shuttle. Ride to Canyon Junction Bridge for your first jaw-dropping view of the canyon.</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">5:00 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">🥾 Pa'rus Trail</div>
+        <div class="tl-desc">Easy 2-mile paved path along the Virgin River. Perfect intro hike — flat, beautiful, fully accessible. Ends near the shuttle stop.</div>
+        <div class="badges">
+          <span class="badge b-easy">Easy</span>
+          <span class="badge b-dim">2 mi · flat · paved</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-night">Night 1 — Springdale, UT &nbsp;·&nbsp; 🏠 Airbnb Springdale</div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════ DAY 2 ═══════════════ -->
+<section id="day-2" class="day-section">
+  <div class="day-hero">
+    <div class="day-bg" style="
+      background-image: url('https://images.unsplash.com/photo-1618141638308-e2d6ce729716?w=1600&q=85&fit=crop');
+      background-color: #1a0e06;
+    "></div>
+    <div class="day-overlay"></div>
+    <div class="day-hero-content">
+      <p class="day-num">Day 2 — Sunday, May 24</p>
+      <h2 class="day-title">Zion — Full Day</h2>
+      <div class="day-drive">
+        <span class="drive-dot"></span>
+        Stay: Hyatt Place Springdale
+      </div>
+    </div>
+  </div>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-time">6:30 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🌊 The Narrows — Bottom Up</div>
+        <div class="tl-desc">Walk upstream through the Virgin River inside a jaw-dropping slot canyon. No permit needed. Rent wading sticks and neoprene socks in Springdale the night before. Go early to beat crowds.</div>
+        <div class="badges">
+          <span class="badge b-iconic">Iconic Hike</span>
+          <span class="badge b-mod">Moderate</span>
+          <span class="badge b-dim">Up to 4 mi · River Wading</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">6:30 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">⛓️ Angels Landing — Summit Hike <span style="color:var(--muted);font-weight:400;font-size:0.85em;">(or)</span></div>
+        <div class="tl-desc">Ascend a razor-thin sandstone fin with sheer 1,500-ft drop-offs on both sides, aided by chains bolted into the rock. Permit required (lottery the night you arrive). Go at sunrise.</div>
+        <div class="badges">
+          <span class="badge b-iconic">Iconic</span>
+          <span class="badge b-hard">Strenuous</span>
+          <span class="badge b-dim">5.4 mi · 1,488 ft gain · Chains</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">6:30 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">👁️ Observation Point — Zion's Greatest Viewpoint <span style="color:var(--muted);font-weight:400;font-size:0.85em;">(or)</span></div>
+        <div class="tl-desc">Many call this the single best viewpoint in all of Zion — because you look DOWN on Angels Landing from 2,148 ft above the canyon floor. No permit required. Spectacular and underrated.</div>
+        <div class="badges">
+          <span class="badge b-hard">Strenuous</span>
+          <span class="badge b-dim">8 mi RT · 2,148 ft gain · No Permit</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">10:30 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">💧 Weeping Rock Trail</div>
+        <div class="tl-desc">Short 0.5-mile hike to a hanging garden where water seeps through the cliff face — lush and surreal.</div>
+        <div class="badges">
+          <span class="badge b-easy">Easy</span>
+          <span class="badge b-dim">0.5 mi</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">2:30 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">🏊 Emerald Pools Trail — All Three Pools</div>
+        <div class="tl-desc">Lower pool has a dramatic waterfall, middle pool sits under a cliff, upper pool is set in a stunning natural amphitheater. Do all three.</div>
+        <div class="badges">
+          <span class="badge b-mod">Moderate</span>
+          <span class="badge b-dim">3 mi · All 3 Pools</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">4:30 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">🌅 Canyon Overlook Trail — Golden Hour</div>
+        <div class="tl-desc">Short 1-mile trail off the Zion-Mt. Carmel Highway. Arguably the best viewpoint-per-effort in the entire park. Arrive at golden hour.</div>
+        <div class="badges">
+          <span class="badge b-mod">Moderate</span>
+          <span class="badge b-dim">1 mi · Best Views for Effort</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-night">Night 2 — Springdale, UT &nbsp;·&nbsp; 🏠 Airbnb Springdale</div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════ DAY 3 ═══════════════ -->
+<section id="day-3" class="day-section">
+  <div class="day-hero">
+    <div class="day-bg" style="
+      background-image: url('https://images.unsplash.com/photo-1535515505622-7621ebc4fc58?w=1600&q=85&fit=crop');
+      background-color: #1a0d0a;
+    "></div>
+    <div class="day-overlay"></div>
+    <div class="day-hero-content">
+      <p class="day-num">Day 3 — Monday, May 25 (Memorial Day)</p>
+      <h2 class="day-title">Bryce Canyon</h2>
+      <div class="day-drive">
+        <span class="drive-dot"></span>
+        Springdale → Bryce Canyon &nbsp;·&nbsp; ~1.5 hrs · 85 mi via UT-9 + US-89 · Through Zion-Mt. Carmel Tunnel
+      </div>
+    </div>
+  </div>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-time">7:00 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🗿 Final Zion Morning — Court of the Patriarchs</div>
+        <div class="tl-desc">The Patriarchs viewpoint takes 5 minutes and is one of the most photographed spots in the park. A perfect final Zion photo.</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">9:00 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🚗 Drive via Zion-Mt. Carmel Tunnel</div>
+        <div class="tl-desc">The tunnel is 1.1 miles through solid rock. When you emerge, the landscape completely changes to white and cream sandstone formations. It's a shock every single time.</div>
+        <div class="badges"><span class="badge b-scenic">Scenic Drive</span></div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">11:00 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🌄 Rim Trail — Sunrise to Inspiration to Bryce Points</div>
+        <div class="tl-desc">Walk the rim and take in all four major viewpoints over the hoodoo amphitheater. About 3 miles total, mostly flat. Fairyland Point is a bonus add-on.</div>
+        <div class="badges">
+          <span class="badge b-easy">Easy</span>
+          <span class="badge b-dim">3 mi Rim Walk · All Overlooks</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">1:00 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">🔥 The Grand Combination — Navajo Loop + Queen's Garden + Peekaboo</div>
+        <div class="tl-desc">The full Bryce Canyon experience in one big loop. Start down Navajo Loop through Wall Street — a slot canyon of towering hoodoos with Thor's Hammer overhead. Transition into Queen's Garden through spire forests. Then add Peekaboo Loop for the deepest views: the Wall of Windows, the Cathedral. Plan 4–5 hours; you'll finish by 5:30–6 PM with time to rest before sunset. This is the version of Bryce Canyon that stays with you.</div>
+        <div class="badges">
+          <span class="badge b-iconic">The Definitive Bryce Hike</span>
+          <span class="badge b-mod">Moderate</span>
+          <span class="badge b-dim">~8 mi · 1,500 ft gain · 4–5 hrs</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">7:30 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">🌇 Sunset at Bryce Point</div>
+        <div class="tl-desc">The best sunset viewpoint in the park. Arrive 45 minutes early to claim your spot. The hoodoos glow orange-red as the sun drops. In late May, sunset at this elevation is around 8:15 PM — the long golden hour is spectacular.</div>
+        <div class="badges"><span class="badge b-alert">Must-Do Sunset</span></div>
+      </div>
+    </div>
+    <div class="tl-night">Night 3 — Bryce Canyon Area &nbsp;·&nbsp; 🏠 Airbnb (Bryce Area)</div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════ DAY 4 ═══════════════ -->
+<section id="day-4" class="day-section">
+  <div class="day-hero">
+    <div class="day-bg" style="
+      background-image: url('https://images.unsplash.com/photo-1680964005996-ad66e78d3cd2?w=1600&q=85&fit=crop');
+      background-color: #160d04;
+    "></div>
+    <div class="day-overlay"></div>
+    <div class="day-hero-content">
+      <p class="day-num">Day 4 — Tuesday, May 26</p>
+      <h2 class="day-title">Capitol Reef</h2>
+      <div class="day-drive">
+        <span class="drive-dot"></span>
+        Bryce Canyon → Torrey, UT &nbsp;·&nbsp; ~2.5 hrs via scenic Hwy 12
+      </div>
+    </div>
+  </div>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-time">6:00 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🏔️ Depart via Hwy 12 Scenic Byway</div>
+        <div class="tl-desc">One of the most spectacular drives in the United States. Stop at the Escalante overlooks and the narrow Hogback ridge — a sliver of road with thousand-foot drops on both sides. Take your time.</div>
+        <div class="badges"><span class="badge b-scenic">World-Class Scenic Drive</span></div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">8:30 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🌋 Panorama Point + Goosenecks Overlook</div>
+        <div class="tl-desc">Two short walks near the visitor center. Panorama Point gives a sweeping view of the Waterpocket Fold — a 100-mile wrinkle in the Earth's crust that created this entire park.</div>
+        <div class="badges">
+          <span class="badge b-easy">Easy</span>
+          <span class="badge b-dim">10 min each</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">8:55 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🍒 Fruita Historic District — Free Orchard Fruit</div>
+        <div class="tl-desc">The NPS maintains historic pioneer orchards. In late May, cherries and apricots may be available to pick and eat for free. A quick 15-minute walk-through — one of the most unique things in any national park. Check nps.gov for what's ripe.</div>
+        <div class="badges"><span class="badge b-iconic">Free Fruit Picking — Unique to Capitol Reef!</span></div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">9:30 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🌉 Hickman Bridge Trail — Capitol Reef's #1 Hike</div>
+        <div class="tl-desc">The #1 rated hike in Capitol Reef (4.7★ from 9,600+ reviews on AllTrails). A scenic trail along the Fremont River ending at Hickman Natural Bridge — a 133-foot sandstone arch you walk directly beneath. Do this first while it's cool and the parking lot is still empty.</div>
+        <div class="badges">
+          <span class="badge b-easy">Easy</span>
+          <span class="badge b-dim">1.8 mi RT · 400 ft gain · ~90 min</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">11:15 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🏔️ Grand Wash Trail — Capitol Reef's Hidden Slot Canyon</div>
+        <div class="tl-desc">One of Capitol Reef's most impressive and overlooked hikes. A flat walk through a dramatic narrow canyon with 800-ft walls closing in on both sides — Butch Cassidy used this very gorge as a hideout. Completely flat and easy, yet the scenery is as dramatic as any slot canyon in Utah.</div>
+        <div class="badges">
+          <span class="badge b-easy">Easy</span>
+          <span class="badge b-dim">4.4 mi RT · Flat · ~2 hrs</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">1:45 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">🤠 Cassidy Arch Trail — Capitol Reef's Signature Hike</div>
+        <div class="tl-desc">Named after outlaw Butch Cassidy who hid in this canyon system. The trail climbs steeply above the Grand Wash canyon to a natural arch perched on the rim above a sheer vertical drop. On the return, look down through the arch to the canyon floor hundreds of feet below.</div>
+        <div class="badges">
+          <span class="badge b-iconic">Signature Hike</span>
+          <span class="badge b-mod">Moderate</span>
+          <span class="badge b-dim">3.4 mi · 670 ft gain · ~2 hrs</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">4:00 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">🥧 Gifford Homestead — Homemade Pie in the Desert</div>
+        <div class="tl-desc">A 1908 pioneer farmhouse now run by the NPS where volunteers sell homemade pies ($6/slice), jam, and local preserves. Cherry, apricot, and mixed berry pies made fresh daily. One of the most unexpectedly wonderful stops in any national park — do not skip this.</div>
+        <div class="badges">
+          <span class="badge b-iconic">Only in Capitol Reef</span>
+          <span class="badge b-dim">Open May–Oct · Cash &amp; card</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">4:45 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">🪨 Capitol Gorge + Pioneer Register</div>
+        <div class="tl-desc">Drive the narrow canyon road deep into Capitol Gorge — the walls close in dramatically on both sides. A short walk leads to pioneer wagon train signatures and Native American petroglyphs carved directly into the canyon walls, some hundreds of years old. Then find the "water pockets" — natural stone tanks carved by erosion that hold rainwater.</div>
+        <div class="badges">
+          <span class="badge b-easy">Easy</span>
+          <span class="badge b-dim">2 mi RT · ~1 hr</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-night">Night 4 — Torrey, UT &nbsp;·&nbsp; 🏠 Airbnb (Torrey)</div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════ DAY 5 ═══════════════ -->
+<section id="day-5" class="day-section">
+  <div class="day-hero">
+    <div class="day-bg" style="
+      background-image: url('https://images.unsplash.com/photo-1661903296168-965c2c0402cc?w=1600&q=85&fit=crop');
+      background-color: #0c0e18;
+    "></div>
+    <div class="day-overlay"></div>
+    <div class="day-hero-content">
+      <p class="day-num">Day 5 — Wednesday, May 27</p>
+      <h2 class="day-title">Canyonlands</h2>
+      <div class="day-drive">
+        <span class="drive-dot"></span>
+        Torrey → Moab &nbsp;·&nbsp; ~2.5 hrs · 120 mi via UT-24 + US-191
+      </div>
+    </div>
+  </div>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-time">6:00 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🚗 Drive to Canyonlands</div>
+        <div class="tl-desc">Capitol Reef is Utah's most underrated park — you'll mostly have it to yourselves on the way out. Head toward Moab.</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">9:00 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🌎 Grand View Point + White Rim Overlook</div>
+        <div class="tl-desc">Grand View Point: 1.8-mile flat walk to the absolute southern tip of the Island, with the Colorado River canyon 2,000 ft below. White Rim Overlook is a short spur just before the end — both are unmissable. One of the most dramatic vistas anywhere on Earth.</div>
+        <div class="badges">
+          <span class="badge b-easy">Easy</span>
+          <span class="badge b-dim">1.8 mi RT · ~1 hr</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">10:15 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🟢 Green River Overlook</div>
+        <div class="tl-desc">One of the most striking and underrated viewpoints in Canyonlands — the Green River snaking through Stillwater Canyon 1,000 ft below, with endless mesa country stretching to the horizon. A totally different perspective from Grand View Point (which shows the Colorado). Just a short walk from the road — don't skip it.</div>
+        <div class="badges">
+          <span class="badge b-easy">Easy</span>
+          <span class="badge b-dim">0.1 mi · Must-See Viewpoint</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">10:45 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🌑 Upheaval Dome Overlook Trail</div>
+        <div class="tl-desc">One of the most geologically bizarre sights on the Colorado Plateau — a crater-like depression that may be a collapsed salt dome or ancient meteor strike. Do both overlooks for the full effect.</div>
+        <div class="badges">
+          <span class="badge b-mod">Easy–Moderate</span>
+          <span class="badge b-dim">2.6 mi RT · Geological Wonder</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">12:30 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">🏜️ Neck Overlook + Mesa Arch</div>
+        <div class="tl-desc">The Neck Overlook: jaw-dropping view of the two-lane road snaking along a sandstone ridge with 1,000-foot drops on both sides — one of the most vertiginous viewpoints in the park. Then walk Mesa Arch to see it in afternoon light (a completely different look than tomorrow's sunrise). Head to Moab after — 35-minute drive.</div>
+        <div class="badges">
+          <span class="badge b-easy">Easy</span>
+          <span class="badge b-dim">Short Walks · Then Drive to Moab</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">1:30 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">🏨 Arrive Moab — Check In &amp; Recharge</div>
+        <div class="tl-desc">Check in to your Airbnb, drop bags, and rest. You've done four park days back-to-back — the afternoon is yours. Moab has great coffee shops and gear stores if you need anything for tomorrow's big Arches day.</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">~7:30 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">✨ Sunset at Grand View Point — Canyonlands</div>
+        <div class="tl-desc">Drive back to Canyonlands (35 min) for sunset. The mesa glows amber-red as the sun drops over the canyon, with the Colorado River bending far below. Sunset in late May is around 8:15 PM — arrive by 7:30 to settle in. The canyon turns every shade of orange, red, and purple.</div>
+        <div class="badges"><span class="badge b-alert">Must-Do Sunset</span></div>
+      </div>
+    </div>
+    <div class="tl-night">Night 5 — Moab, UT &nbsp;·&nbsp; 🏨 Voco Moab</div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════ DAY 6 ═══════════════ -->
+<section id="day-6" class="day-section">
+  <div class="day-hero">
+    <div class="day-bg" style="
+      background-image: url('https://images.unsplash.com/photo-1673264933122-40a42e8f7fb9?w=1600&q=85&fit=crop');
+      background-color: #1a0c04;
+    "></div>
+    <div class="day-overlay"></div>
+    <div class="day-hero-content">
+      <p class="day-num">Day 6 — Thursday, May 28</p>
+      <h2 class="day-title">Arches National Park</h2>
+      <div class="day-drive">
+        <span class="drive-dot"></span>
+        Moab base &nbsp;·&nbsp; Canyonlands 30 min · Arches 10 min · No reservations required in 2026
+      </div>
+    </div>
+  </div>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-time">5:00 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🌅 Mesa Arch Sunrise — Canyonlands Island in the Sky</div>
+        <div class="tl-desc">The most photographed sunrise shot in Utah. A 0.5-mile walk to a sandstone arch that frames the canyon 2,000 ft below. When the sun rises, the underside of the arch glows orange-gold. Arrive by 5:45 AM. Non-negotiable.</div>
+        <div class="badges">
+          <span class="badge b-alert">Unmissable Sunrise</span>
+          <span class="badge b-easy">Easy</span>
+          <span class="badge b-dim">0.5 mi · Life-Changing</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">7:00 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">☕ Back to Moab — Breakfast + Regroup</div>
+        <div class="tl-desc">Drive back to Moab (35 min), shower, and grab breakfast before the full Arches day. Moab Diner opens early and is a local classic. You need fuel — this is your biggest hike day.</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">9:00 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🪨 Park Avenue — Arches' Best Opening Act</div>
+        <div class="tl-desc">The perfect way to enter Arches. A 2-mile walk between towering fins of red sandstone — the walls rising 300 ft on either side as you descend into the canyon. Named for its resemblance to a New York city block lined with skyscrapers, except in sandstone. Shuttle back from the far end or walk back the same way.</div>
+        <div class="badges">
+          <span class="badge b-easy">Easy</span>
+          <span class="badge b-dim">2 mi RT · 320 ft gain · ~1 hr</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">10:30 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🏖️ Sand Dune Arch</div>
+        <div class="tl-desc">A sheltered arch with actual sand dunes underneath it — cool and shaded, a perfect contrast to the exposed slickrock everywhere else. You can sink your feet in the sand. Easy and fast, a great energizer before the bigger afternoon hikes.</div>
+        <div class="badges">
+          <span class="badge b-easy">Easy</span>
+          <span class="badge b-dim">0.4 mi · 30 min</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">11:15 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🌉 Landscape Arch — Devils Garden</div>
+        <div class="tl-desc">The longest natural arch in the world — a paper-thin span of 290 ft that looks like it could snap at any moment. Easy 2-mile RT walk through the Devils Garden trailhead. If energy allows, push to Double O Arch at the far end of the trail for a wilder, more remote arch.</div>
+        <div class="badges">
+          <span class="badge b-easy">Easy</span>
+          <span class="badge b-dim">2 mi RT · ~1 hr · or 4.2 mi to Double O Arch</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">1:00 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">🪨 Balanced Rock + Windows Section</div>
+        <div class="tl-desc">Balanced Rock (3,500 tons balanced on a narrow spire) is genuinely surreal up close. The Windows Section loop passes through Double Arch, North Window, and South Window — you can stand inside the arches and look out across the red canyon.</div>
+        <div class="badges">
+          <span class="badge b-easy">Easy</span>
+          <span class="badge b-dim">0.9 mi loop · ~45 min</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">3:30 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">🏆 Delicate Arch — Utah's Most Iconic Hike</div>
+        <div class="tl-desc">Start at 3:30 PM to arrive at the arch around 5 PM — right in the golden hour window. 3 miles RT, 480 ft of exposed slickrock gain. The arch stands alone on a slickrock bowl above a canyon with nothing behind it but sky. The light between 5–6 PM is extraordinary; the arch glows deep amber as the canyon falls away below you.</div>
+        <div class="badges">
+          <span class="badge b-alert">Bucket List</span>
+          <span class="badge b-mod">Moderate</span>
+          <span class="badge b-dim">3 mi RT · 480 ft · Arrive at arch by 5 PM</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">~7:30 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">🌅 Sunset at Dead Horse Point State Park</div>
+        <div class="tl-desc">A narrow mesa jutting 2,000 ft above a sweeping horseshoe bend of the Colorado River — one of the most dramatic viewpoints in all of Utah. The canyon walls glow amber and deep red as the sun drops. Arrive by 7:30 PM; sunset in late May is around 8:15 PM. Just 30 minutes from Moab via UT-313.</div>
+        <div class="badges">
+          <span class="badge b-alert">Must-Do Sunset</span>
+          <span class="badge b-dim">UT-313 · 30 min from Moab</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-night">Night 6 — Moab, UT &nbsp;·&nbsp; 🏨 SpringHill Suites by Marriott Moab</div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════ DAY 7 ═══════════════ -->
+<section id="day-7" class="day-section">
+  <div class="day-hero" style="height: 300px;">
+    <div class="day-bg" style="background: radial-gradient(ellipse at 30% 50%, #1a0e05 0%, #080806 70%);"></div>
+    <div class="day-overlay" style="background: linear-gradient(to top, rgba(8,8,6,1) 0%, transparent 100%);"></div>
+    <div class="day-hero-content">
+      <p class="day-num">Day 7 — Friday, May 29</p>
+      <h2 class="day-title">Moab → Salt Lake City</h2>
+      <div class="day-drive">
+        <span class="drive-dot"></span>
+        ~3.5 hrs · 235 mi via US-191 + I-15 N · Depart by 8:00 AM
+      </div>
+    </div>
+  </div>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-time">7:30 AM</div>
+      <div class="tl-body">
+        <div class="tl-title">🚗 Depart Moab → Salt Lake City</div>
+        <div class="tl-desc">The 3.5-hour drive heads north through the canyon country of the Colorado Plateau. Stop in Price or Spanish Fork for gas. Return the rental car and head to the Delta terminal.</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-time">5:10 PM</div>
+      <div class="tl-body">
+        <div class="tl-title">✈️ Depart SLC — Flight DL2291</div>
+        <div class="tl-desc">Return rental car. Buffer time before your afternoon flight. You've just completed the Mighty 5.</div>
+        <div class="badges"><span class="badge b-iconic">Mission Complete</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ HIKES ═══════════════ -->
+<section id="hikes">
+  <div class="section-header">
+    <p class="eyebrow">All Hikes</p>
+    <h2 class="section-title">Hikes at a Glance</h2>
+  </div>
+  <div class="hikes-grid">
+
+    <div class="hike-card">
+      <p class="hike-park">Zion National Park</p>
+      <h3 class="hike-name">The Narrows</h3>
+      <div class="hike-meta">
+        <div><div class="hm-val">4 mi</div><div class="hm-lbl">Distance</div></div>
+        <div><div class="hm-val">Moderate</div><div class="hm-lbl">Difficulty</div></div>
+      </div>
+      <div class="badges" style="margin-bottom:12px"><span class="badge b-mod">Moderate</span><span class="badge b-iconic">Iconic</span></div>
+      <p class="hike-note">River wading — rent wading sticks the night before. No permit needed from the bottom. Go early to beat crowds.</p>
+    </div>
+
+    <div class="hike-card">
+      <p class="hike-park">Zion National Park</p>
+      <h3 class="hike-name">Hidden Canyon</h3>
+      <div class="hike-meta">
+        <div><div class="hm-val">2.4 mi</div><div class="hm-lbl">Distance</div></div>
+        <div><div class="hm-val">850 ft</div><div class="hm-lbl">Gain</div></div>
+        <div><div class="hm-val">Strenuous</div><div class="hm-lbl">Difficulty</div></div>
+      </div>
+      <div class="badges" style="margin-bottom:12px"><span class="badge b-hard">Strenuous</span><span class="badge b-iconic">Hidden Gem</span></div>
+      <p class="hike-note">A secret slot canyon carved into the cliff face, reached via chains and exposed ledges. Far fewer people than Angels Landing and deeply rewarding. Start early — afternoon thunderstorms in May can make the chains dangerous.</p>
+    </div>
+
+    <div class="hike-card">
+      <p class="hike-park">Zion National Park</p>
+      <h3 class="hike-name">Angels Landing</h3>
+      <div class="hike-meta">
+        <div><div class="hm-val">5.4 mi</div><div class="hm-lbl">Distance</div></div>
+        <div><div class="hm-val">1,488 ft</div><div class="hm-lbl">Gain</div></div>
+        <div><div class="hm-val">Strenuous</div><div class="hm-lbl">Difficulty</div></div>
+      </div>
+      <div class="badges" style="margin-bottom:12px"><span class="badge b-hard">Strenuous</span><span class="badge b-alert">Permit Required</span></div>
+      <p class="hike-note">Day-before lottery at midnight on recreation.gov. Chains on the final push. Sheer 1,500-ft drop-offs. Sunrise recommended.</p>
+    </div>
+
+    <div class="hike-card">
+      <p class="hike-park">Zion National Park</p>
+      <h3 class="hike-name">Observation Point</h3>
+      <div class="hike-meta">
+        <div><div class="hm-val">8 mi</div><div class="hm-lbl">Distance</div></div>
+        <div><div class="hm-val">2,148 ft</div><div class="hm-lbl">Gain</div></div>
+        <div><div class="hm-val">Strenuous</div><div class="hm-lbl">Difficulty</div></div>
+      </div>
+      <div class="badges" style="margin-bottom:12px"><span class="badge b-hard">Strenuous</span></div>
+      <p class="hike-note">No permit. Many consider this Zion's single best viewpoint — you look DOWN on Angels Landing from the East Rim.</p>
+    </div>
+
+    <div class="hike-card">
+      <p class="hike-park">Zion National Park</p>
+      <h3 class="hike-name">Canyon Overlook Trail</h3>
+      <div class="hike-meta">
+        <div><div class="hm-val">1 mi</div><div class="hm-lbl">Distance</div></div>
+        <div><div class="hm-val">Easy–Mod</div><div class="hm-lbl">Difficulty</div></div>
+      </div>
+      <div class="badges" style="margin-bottom:12px"><span class="badge b-easy">Easy–Mod</span></div>
+      <p class="hike-note">Best effort-to-view ratio in Zion. Off Zion-Mt. Carmel Highway. Perfect for golden hour. Never crowded.</p>
+    </div>
+
+    <div class="hike-card">
+      <p class="hike-park">Bryce Canyon National Park</p>
+      <h3 class="hike-name">The Grand Combination</h3>
+      <div class="hike-meta">
+        <div><div class="hm-val">~8 mi</div><div class="hm-lbl">Distance</div></div>
+        <div><div class="hm-val">1,500 ft</div><div class="hm-lbl">Gain</div></div>
+        <div><div class="hm-val">4–5 hrs</div><div class="hm-lbl">Time</div></div>
+      </div>
+      <div class="badges" style="margin-bottom:12px"><span class="badge b-mod">Moderate</span><span class="badge b-iconic">Definitive</span></div>
+      <p class="hike-note">Navajo Loop + Queen's Garden + Peekaboo. Wall Street, Thor's Hammer, Wall of Windows, the Cathedral.</p>
+    </div>
+
+    <div class="hike-card">
+      <p class="hike-park">Bryce Canyon National Park</p>
+      <h3 class="hike-name">Fairyland Loop</h3>
+      <div class="hike-meta">
+        <div><div class="hm-val">8 mi</div><div class="hm-lbl">Distance</div></div>
+        <div><div class="hm-val">1,750 ft</div><div class="hm-lbl">Gain</div></div>
+        <div><div class="hm-val">Strenuous</div><div class="hm-lbl">Difficulty</div></div>
+      </div>
+      <div class="badges" style="margin-bottom:12px"><span class="badge b-hard">Strenuous</span><span class="badge b-iconic">Hidden Gem</span></div>
+      <p class="hike-note">Bryce's most secluded major loop — starts outside the main amphitheater at Fairyland Point. Fewer crowds, towering hoodoos, and the massive Chinese Wall. An all-day adventure for strong hikers.</p>
+    </div>
+
+    <div class="hike-card">
+      <p class="hike-park">Capitol Reef National Park</p>
+      <h3 class="hike-name">Hickman Bridge</h3>
+      <div class="hike-meta">
+        <div><div class="hm-val">1.8 mi</div><div class="hm-lbl">Distance</div></div>
+        <div><div class="hm-val">400 ft</div><div class="hm-lbl">Gain</div></div>
+        <div><div class="hm-val">~90 min</div><div class="hm-lbl">Time</div></div>
+      </div>
+      <div class="badges" style="margin-bottom:12px"><span class="badge b-easy">Easy</span></div>
+      <p class="hike-note">#1 rated hike in Capitol Reef (4.7★ AllTrails, 9,600+ reviews). Walk directly beneath a 133-ft natural sandstone bridge.</p>
+    </div>
+
+    <div class="hike-card">
+      <p class="hike-park">Capitol Reef National Park</p>
+      <h3 class="hike-name">Cassidy Arch</h3>
+      <div class="hike-meta">
+        <div><div class="hm-val">3.4 mi</div><div class="hm-lbl">Distance</div></div>
+        <div><div class="hm-val">670 ft</div><div class="hm-lbl">Gain</div></div>
+        <div><div class="hm-val">Moderate</div><div class="hm-lbl">Difficulty</div></div>
+      </div>
+      <div class="badges" style="margin-bottom:12px"><span class="badge b-mod">Moderate</span><span class="badge b-iconic">Signature</span></div>
+      <p class="hike-note">Named after outlaw Butch Cassidy. Climbs above a canyon to a natural arch perched above a vertical drop.</p>
+    </div>
+
+    <div class="hike-card">
+      <p class="hike-park">Capitol Reef National Park</p>
+      <h3 class="hike-name">Grand Wash Trail</h3>
+      <div class="hike-meta">
+        <div><div class="hm-val">4.4 mi</div><div class="hm-lbl">Distance</div></div>
+        <div><div class="hm-val">Flat</div><div class="hm-lbl">Terrain</div></div>
+        <div><div class="hm-val">~2 hrs</div><div class="hm-lbl">Time</div></div>
+      </div>
+      <div class="badges" style="margin-bottom:12px"><span class="badge b-easy">Easy</span><span class="badge b-iconic">Underrated</span></div>
+      <p class="hike-note">A flat walk through a stunning narrow canyon with 800-ft walls closing in on both sides. Butch Cassidy's actual hideout. Completely easy yet as dramatic as any slot canyon in Utah. Do it.</p>
+    </div>
+
+    <div class="hike-card">
+      <p class="hike-park">Canyonlands National Park</p>
+      <h3 class="hike-name">Mesa Arch (Sunrise)</h3>
+      <div class="hike-meta">
+        <div><div class="hm-val">0.5 mi</div><div class="hm-lbl">Distance</div></div>
+        <div><div class="hm-val">Easy</div><div class="hm-lbl">Difficulty</div></div>
+      </div>
+      <div class="badges" style="margin-bottom:12px"><span class="badge b-alert">Non-Negotiable</span><span class="badge b-easy">Easy</span></div>
+      <p class="hike-note">The most photographed sunrise in Utah. Arrive by 5:45 AM. The underside of the arch glows orange-gold. Life-changing.</p>
+    </div>
+
+    <div class="hike-card">
+      <p class="hike-park">Canyonlands National Park</p>
+      <h3 class="hike-name">Grand View Point</h3>
+      <div class="hike-meta">
+        <div><div class="hm-val">1.8 mi</div><div class="hm-lbl">Distance</div></div>
+        <div><div class="hm-val">Easy</div><div class="hm-lbl">Difficulty</div></div>
+      </div>
+      <div class="badges" style="margin-bottom:12px"><span class="badge b-easy">Easy</span><span class="badge b-iconic">Iconic</span></div>
+      <p class="hike-note">Colorado + Green River confluence 2,000 ft below. One of the most dramatic vistas on the planet.</p>
+    </div>
+
+    <div class="hike-card">
+      <p class="hike-park">Canyonlands National Park</p>
+      <h3 class="hike-name">Upheaval Dome Overlook</h3>
+      <div class="hike-meta">
+        <div><div class="hm-val">0.8–2.6 mi</div><div class="hm-lbl">Distance</div></div>
+        <div><div class="hm-val">Easy</div><div class="hm-lbl">Difficulty</div></div>
+      </div>
+      <div class="badges" style="margin-bottom:12px"><span class="badge b-easy">Easy</span></div>
+      <p class="hike-note">Bizarre geological crater — possible meteor impact or collapsed salt dome. Striking and strange.</p>
+    </div>
+
+    <div class="hike-card">
+      <p class="hike-park">Arches National Park</p>
+      <h3 class="hike-name">Park Avenue</h3>
+      <div class="hike-meta">
+        <div><div class="hm-val">2 mi</div><div class="hm-lbl">Distance</div></div>
+        <div><div class="hm-val">320 ft</div><div class="hm-lbl">Gain</div></div>
+        <div><div class="hm-val">Easy</div><div class="hm-lbl">Difficulty</div></div>
+      </div>
+      <div class="badges" style="margin-bottom:12px"><span class="badge b-easy">Easy</span><span class="badge b-iconic">Best First Hike</span></div>
+      <p class="hike-note">Walk between towering sandstone fins rising 300 ft on both sides. Named for its likeness to a canyon of skyscrapers. The ideal way to enter Arches — dramatic, easy, and sets the tone for the whole day.</p>
+    </div>
+
+    <div class="hike-card">
+      <p class="hike-park">Arches National Park</p>
+      <h3 class="hike-name">Delicate Arch</h3>
+      <div class="hike-meta">
+        <div><div class="hm-val">3 mi</div><div class="hm-lbl">Distance</div></div>
+        <div><div class="hm-val">480 ft</div><div class="hm-lbl">Gain</div></div>
+        <div><div class="hm-val">Moderate</div><div class="hm-lbl">Difficulty</div></div>
+      </div>
+      <div class="badges" style="margin-bottom:12px"><span class="badge b-mod">Moderate</span><span class="badge b-alert">Bucket List</span></div>
+      <p class="hike-note">The icon of Utah. Arrive at the arch by 5 PM for golden hour — the light is extraordinary. Start hiking at 3:30 PM for perfect timing.</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p class="footer-heart">For Kavya, with love ♡</p>
+  <p class="footer-body">
+    Seven days. Five parks. One thousand moments we'll never forget.<br>
+    From the slot canyons of Zion to the arches of the Colorado Plateau —<br>
+    this is our adventure.
+  </p>
+  <p class="footer-meta">May 23 – 29, 2026 &nbsp;·&nbsp; Las Vegas → Salt Lake City &nbsp;·&nbsp; The Mighty 5</p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ── Nav scroll ── */
+const nav = document.getElementById('main-nav');
+window.addEventListener('scroll', () => nav.classList.toggle('scrolled', window.scrollY > 60), { passive: true });
+
+/* ── Scroll-reveal ── */
+const revealObs = new IntersectionObserver(entries =>
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('vis'); }),
+  { threshold: 0.1 }
+);
+document.querySelectorAll('.tl-item, .hike-card').forEach(el => revealObs.observe(el));
+
+/* ── Scrollspy nav ── */
+const spySections = ['map-section','day-1','day-3','day-4','day-5','day-6','hikes'];
+const navMap = {};
+spySections.forEach(id => { navMap[id] = document.querySelector(`.nav-links a[href="#${id}"]`); });
+const spyObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting && navMap[e.target.id]) {
+      Object.values(navMap).forEach(l => l && l.classList.remove('active'));
+      navMap[e.target.id].classList.add('active');
+    }
+  });
+}, { threshold: 0.25 });
+spySections.forEach(id => { const el = document.getElementById(id); if (el) spyObs.observe(el); });
+
+/* ── Leaflet Map ── */
+const map = L.map('map', { center: [38.4, -112.0], zoom: 7, scrollWheelZoom: false, zoomControl: true });
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  attribution: '© OpenStreetMap · © CartoDB',
+  subdomains: 'abcd', maxZoom: 20
+}).addTo(map);
+
+const stops = [
+  { name: 'Las Vegas', sub: 'Day 1 — Start', lat: 36.174, lng: -115.137, main: false },
+  { name: 'Zion National Park', sub: 'Days 1–2', lat: 37.198, lng: -113.026, main: true },
+  { name: 'Bryce Canyon', sub: 'Day 3', lat: 37.593, lng: -112.187, main: true },
+  { name: 'Capitol Reef', sub: 'Day 4', lat: 38.290, lng: -111.261, main: true },
+  { name: 'Canyonlands', sub: 'Day 5', lat: 38.200, lng: -109.879, main: true },
+  { name: 'Arches NP (Moab)', sub: 'Day 6', lat: 38.733, lng: -109.592, main: true },
+  { name: 'Salt Lake City', sub: 'Day 7 — Fly Home', lat: 40.760, lng: -111.891, main: false },
+];
+
+/* Dashed route polyline */
+L.polyline(stops.map(s => [s.lat, s.lng]), {
+  color: '#e8722a', weight: 2.5, opacity: 0.75, dashArray: '10 8'
+}).addTo(map);
+
+/* Animated solid line underneath */
+L.polyline(stops.map(s => [s.lat, s.lng]), {
+  color: '#c4913a', weight: 1, opacity: 0.3
+}).addTo(map);
+
+function mkIcon(main) {
+  const size = main ? 16 : 10;
+  const color = main ? '#e8722a' : '#6e6558';
+  const glow = main ? `0 0 18px ${color}, 0 0 6px ${color}` : 'none';
+  return L.divIcon({
+    className: '',
+    html: `<div style="width:${size}px;height:${size}px;background:${color};border:2px solid rgba(255,255,255,.25);border-radius:50%;box-shadow:${glow}"></div>`,
+    iconSize: [size, size], iconAnchor: [size/2, size/2]
+  });
+}
+
+stops.forEach(s => {
+  L.marker([s.lat, s.lng], { icon: mkIcon(s.main) })
+    .addTo(map)
+    .bindPopup(`<div style="background:#111110;color:#f0ebe3;padding:12px 16px;border-radius:6px;min-width:170px;font-family:Inter,sans-serif;border:1px solid #272420"><div style="color:#e8722a;font-size:0.62rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:4px">${s.sub}</div><div style="font-weight:600;font-size:1rem">${s.name}</div></div>`,
+      { className: 'custom-popup', closeButton: false });
+});
+
+/* Inject popup styles */
+const ps = document.createElement('style');
+ps.textContent = `
+  .leaflet-popup-content-wrapper { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
+  .leaflet-popup-tip-container { display: none !important; }
+  .leaflet-popup-content { margin: 0 !important; }
+  .leaflet-control-zoom a { background: #1a1916 !important; color: #f0ebe3 !important; border-color: #272420 !important; }
+  .leaflet-control-attribution { background: rgba(8,8,6,.7) !important; color: #3a3530 !important; font-size: 9px !important; }
+`;
+document.head.appendChild(ps);
+</script>
+</body>
+</html>
